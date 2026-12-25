@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d18;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:25px;color:#00c8ff;font-size:30px;
+ letter-spacing:5px;font-weight:bold}
+.circle{
+ width:190px;height:190px;border-radius:50%;
+ border:3px solid #00c8ff;margin:35px auto;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 35px #007bff;
+ font-size:65px;color:#00d9ff;
+}
+#status{color:#00d9ff;margin:20px}
+#answer{padding:20px;min-height:100px;
+ color:#fff;font-size:18px}
+button{
+ background:#007bff;color:white;border:0;
+ padding:15px 25px;border-radius:30px;
+ font-size:17px;margin:10px;
+}
+input{
+ width:85%;padding:15px;border-radius:25px;
+ border:1px solid #00c8ff;background:#101b2d;
+ color:white;font-size:16px;
+}
+</style>
+</head>
+<body>
+<header>J.A.R.V.I.S</header>
+
+<div class="circle">◉</div>
+
+<h2>आपका AI असिस्टेंट</h2>
+<p id="status">जी बॉस, मैं तैयार हूँ।</p>
+
+<div id="answer">मुझसे कुछ भी पूछिए।</div>
+
+<input id="question" placeholder="अपना सवाल लिखें...">
+
+<br>
+<button onclick="ask()">पूछें</button>
+<button onclick="listen()">🎙️ बोलें</button>
+
+<script>
+function speak(text){
+ let msg=new SpeechSynthesisUtterance(text);
+ msg.lang="hi-IN";
+ let voices=speechSynthesis.getVoices();
+ let voice=voices.find(v=>v.lang==="hi-IN" && /male/i.test(v.name));
+ if(voice) msg.voice=voice;
+ speechSynthesis.speak(msg);
+}
+
+function listen(){
+ let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){
+  alert("आपके ब्राउज़र में Voice Recognition उपलब्ध नहीं है।");
+  return;
+ }
+ let r=new SR();
+ r.lang="hi-IN";
+ r.onstart=()=>status.innerText="JARVIS सुन रहा है...";
+ r.onresult=e=>{
+  let t=e.results[0][0].transcript;
+  if(t.toLowerCase().includes("जार्विस")){
+   status.innerText="जी बॉस";
+   speak("जी बॉस");
+  }else{
+   question.value=t;
+   ask();
+  }
+ };
+ r.start();
+}
+
+async function ask(){
+ let q=question.value.trim();
+ if(!q)return;
+ answer.innerText="JARVIS सोच रहा है...";
+ status.innerText="कनेक्ट करने की तैयारी...";
+ try{
+  let res=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:q})
+  });
+  let data=await res.json();
+  answer.innerText=data.reply;
+  speak(data.reply);
+ }catch(e){
+  answer.innerText="बॉस, AI सर्वर अभी कनेक्ट नहीं हुआ है।";
+ }
+}
+</script>
+</body>
+</html>
